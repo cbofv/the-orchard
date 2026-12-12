@@ -148,6 +148,21 @@ await check("every tab opens without a script error", async () => {
 });
 
 const P = `data/users/${UID}/`;
+await check("Home loads no subject notes; a subject's notes load when it opens", async () => {
+  const fresh = await context.newPage();
+  fresh.on("pageerror", e => errors.push(String(e && e.stack || e)));
+  await fresh.goto(SITE + "index.html#home"); await fresh.waitForTimeout(1500);
+  const home = await fresh.evaluate(() => [...document.scripts].filter(s => /\/notes\//.test(s.src)).length);
+  if (home) throw new Error(home + " notes files load on Home");
+  await fresh.evaluate(() => { location.hash = "#biology"; });
+  await fresh.waitForFunction(() => window.orbitNotes.ready("biology"), null, { timeout: 8000 });
+  const st = await fresh.evaluate(() => ({ bio: [...document.scripts].some(s => /notes\/biology\.js/.test(s.src)), sp: [...document.scripts].some(s => /notes\/spanish\.js/.test(s.src)) }));
+  await fresh.close();
+  if (!st.bio) throw new Error("Biology's notes did not load when Biology opened");
+  if (st.sp) throw new Error("Spanish notes loaded on the Biology page");
+});
+
+await page.evaluate(() => window.orbitNotes.all());
 await check("every extra note (notes/*.js) belongs to a real subtopic", async () => {
   const bad = await page.evaluate(() => {
     const out = [];
@@ -338,6 +353,7 @@ await check("the Papers tabs work", async () => {
   if (pp !== "Logged papers") throw new Error("The Logged papers tab didn't open");
 });
 
+await page.evaluate(() => window.orbitNotes.all());
 await check("practice questions: every subtopic has some, a topic quiz runs, and quiz history can be uncounted, re-marked and deleted", async () => {
   const counts = await page.evaluate(() => SUBJECTS.map(d => ({ id: d.id, empty: d.subs.filter(s => !window.orbitPractice.fullBank(s, 1).length).map(s => s.name), n: window.orbitPractice.count(d) })));
   const empty = counts.filter(c => c.empty.length);
@@ -383,6 +399,7 @@ await check("practice questions: every subtopic has some, a topic quiz runs, and
   if (left !== "none") throw new Error("The Practice questions page stays on screen after choosing another tab");
 });
 
+await page.evaluate(() => window.orbitNotes.all());
 await check("quiz questions are fair: four different options, the right one marked, a real question and no gaps", async () => {
   const bad = await page.evaluate(() => {
     const all = buildCards(), out = [];
@@ -434,6 +451,7 @@ await check("Review: a question opens, a miss comes back later in the session, a
   if (!r.moved) throw new Error("Continue didn't move on to the next question");
 });
 
+await page.evaluate(() => window.orbitNotes.all());
 await check("a quiz runs to the end and lists the misses", async () => {
   const r = await page.evaluate(async () => {
     studyOpts.len = "10"; startStudy("subject:sp", "quiz");

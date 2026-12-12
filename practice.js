@@ -111,6 +111,7 @@
   }
 
   const BANK = new Map();
+  document.addEventListener("orbit:notes", () => BANK.clear());
   function bankFor(s) {
     if (BANK.has(s.key)) return BANK.get(s.key);
     const n = notesOf(s) || {}, out = [];

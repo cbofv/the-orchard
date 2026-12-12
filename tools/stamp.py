@@ -54,7 +54,9 @@ for page in PAGES:
 used = set()
 for page in PAGES:
     used.update(re.findall(r'(?<![\w-])(?:src|href)="([\w./-]+\?v=[0-9a-f]+)"', new_pages[page]))
-shell = PLAIN + sorted(used)
+# Notes are kept for offline use once a subject has been opened (sw.js caches them as they load),
+# not downloaded in advance: that would fetch every subject's notes on the first visit
+shell = PLAIN + sorted(u for u in used if not u.startswith("notes/"))
 cache = "orbit-" + hashlib.sha256(" ".join(shell).encode()).hexdigest()[:8]
 sw = ROOT / "sw.js"
 text = sw.read_text(encoding="utf-8")

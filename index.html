@@ -498,42 +498,46 @@ try { var oldKeys = []; for (var i = 0; i < localStorage.length; i++) { var k = 
 
 <div class="toast glass" id="toast" role="status" aria-live="polite"><span id="toast-msg"></span><button type="button" id="toast-action" hidden>Undo</button></div>
 
-<script src="notes/figs-biology.js?v=9636288983" defer></script>
-<script src="notes/biology.js?v=77c0c7da87" defer></script>
-<script src="notes/figs-chemistry.js?v=0a07e3a317" defer></script>
-<script src="notes/chemistry.js?v=d2f46383b9" defer></script>
-<script src="notes/exam-biology.js?v=cbcbb85565" defer></script>
-<script src="notes/exam-chemistry.js?v=b6f8b61a98" defer></script>
-<script src="notes/figs-physics.js?v=e22e91cd71" defer></script>
-<script src="notes/physics.js?v=e0971ed1dc" defer></script>
-<script src="notes/figs-maths.js?v=98d45b044d" defer></script>
-<script src="notes/maths.js?v=16c0dda546" defer></script>
-<script src="notes/further-maths.js?v=249a37091c" defer></script>
-<script src="notes/figs-geography.js?v=3bf115a663" defer></script>
-<script src="notes/geography.js?v=c1ee76cb1a" defer></script>
-<script src="notes/figs-psychology.js?v=b25978b6d6" defer></script>
-<script src="notes/psychology.js?v=cd2437d170" defer></script>
-<script src="notes/figs-religious-studies.js?v=ac0906935d" defer></script>
-<script src="notes/figs-spanish.js?v=91d28e4df0" defer></script>
-<script src="notes/religious-studies.js?v=81cc59f73e" defer></script>
-<script src="notes/figs-english-literature.js?v=bac9abe28d" defer></script>
-<script src="notes/english-literature.js?v=ba8b165c68" defer></script>
-<script src="notes/spanish.js?v=08ece9e2da" defer></script>
-<script src="notes/cards-biology.js?v=a0815b70bf" defer></script>
-<script src="notes/cards-chemistry.js?v=a8f2b7655c" defer></script>
-<script src="notes/cards-physics.js?v=09f3fae3c3" defer></script>
-<script src="notes/cards-psychology.js?v=8d8d14a29c" defer></script>
-<script src="notes/cards-geography.js?v=f1351b0a46" defer></script>
-<script src="notes/cards-religious-studies.js?v=b21e2c3be1" defer></script>
-<script src="notes/cards-english-literature.js?v=a65c59e6cc" defer></script>
-<script src="notes/cards-spanish.js?v=dc7ce834c2" defer></script>
-<script src="notes/g9-biology.js?v=456e236fc6" defer></script>
-<script src="notes/g9-chemistry.js?v=16aa933088" defer></script>
-<script src="notes/g9-physics.js?v=ff2f90ae2a" defer></script>
-<script src="notes/g9-geography.js?v=2a523895b2" defer></script>
-<script src="notes/g9-psychology.js?v=fac00ecfed" defer></script>
-<script src="notes/videos-science.js?v=022e8f7950" defer></script>
-<script src="app.js?v=c37db49f7f" defer></script>
+<!-- Each subject's notes load when that subject is first needed (app.js, loadNotes), not with the page.
+     The browser doesn't run scripts inside a template: the loader copies them out, in this order. -->
+<template id="orbit-notes">
+<script src="notes/figs-biology.js?v=9636288983" data-for="biology"></script>
+<script src="notes/biology.js?v=77c0c7da87" data-for="biology"></script>
+<script src="notes/figs-chemistry.js?v=0a07e3a317" data-for="chemistry"></script>
+<script src="notes/chemistry.js?v=d2f46383b9" data-for="chemistry"></script>
+<script src="notes/exam-biology.js?v=cbcbb85565" data-for="biology"></script>
+<script src="notes/exam-chemistry.js?v=b6f8b61a98" data-for="chemistry"></script>
+<script src="notes/figs-physics.js?v=e22e91cd71" data-for="physics"></script>
+<script src="notes/physics.js?v=e0971ed1dc" data-for="physics"></script>
+<script src="notes/figs-maths.js?v=98d45b044d" data-for="maths further-maths"></script>
+<script src="notes/maths.js?v=16c0dda546" data-for="maths"></script>
+<script src="notes/further-maths.js?v=249a37091c" data-for="further-maths"></script>
+<script src="notes/figs-geography.js?v=3bf115a663" data-for="geography"></script>
+<script src="notes/geography.js?v=c1ee76cb1a" data-for="geography"></script>
+<script src="notes/figs-psychology.js?v=b25978b6d6" data-for="psychology"></script>
+<script src="notes/psychology.js?v=cd2437d170" data-for="psychology"></script>
+<script src="notes/figs-religious-studies.js?v=ac0906935d" data-for="religious-studies"></script>
+<script src="notes/figs-spanish.js?v=91d28e4df0" data-for="spanish"></script>
+<script src="notes/religious-studies.js?v=81cc59f73e" data-for="religious-studies"></script>
+<script src="notes/figs-english-literature.js?v=bac9abe28d" data-for="english-lit"></script>
+<script src="notes/english-literature.js?v=ba8b165c68" data-for="english-lit"></script>
+<script src="notes/spanish.js?v=08ece9e2da" data-for="spanish"></script>
+<script src="notes/cards-biology.js?v=a0815b70bf" data-for="biology"></script>
+<script src="notes/cards-chemistry.js?v=a8f2b7655c" data-for="chemistry"></script>
+<script src="notes/cards-physics.js?v=09f3fae3c3" data-for="physics"></script>
+<script src="notes/cards-psychology.js?v=8d8d14a29c" data-for="psychology"></script>
+<script src="notes/cards-geography.js?v=f1351b0a46" data-for="geography"></script>
+<script src="notes/cards-religious-studies.js?v=b21e2c3be1" data-for="religious-studies"></script>
+<script src="notes/cards-english-literature.js?v=a65c59e6cc" data-for="english-lit"></script>
+<script src="notes/cards-spanish.js?v=dc7ce834c2" data-for="spanish"></script>
+<script src="notes/g9-biology.js?v=456e236fc6" data-for="biology"></script>
+<script src="notes/g9-chemistry.js?v=16aa933088" data-for="chemistry"></script>
+<script src="notes/g9-physics.js?v=ff2f90ae2a" data-for="physics"></script>
+<script src="notes/g9-geography.js?v=2a523895b2" data-for="geography"></script>
+<script src="notes/g9-psychology.js?v=fac00ecfed" data-for="psychology"></script>
+<script src="notes/videos-science.js?v=022e8f7950" data-for="biology chemistry physics"></script>
+</template>
+<script src="app.js?v=ff5031e49d" defer></script>
 <script src="spanish-verbs.js?v=e1cfb091c1" defer></script>
 <script src="spanish-data.js?v=29e02a1a8d" defer></script>
 <script src="spanish.js?v=c768bf1c5e" defer></script>
@@ -582,10 +586,10 @@ try { var oldKeys = []; for (var i = 0; i < localStorage.length; i++) { var k = 
 <script src="psy-studies.js?v=5de4b60bdc" defer></script>
 <script src="fun.js?v=f1b240feb6" defer></script>
 <script src="labs.js?v=43df7a5617" defer></script>
-<script src="labels.js?v=1d34925d92" defer></script>
+<script src="labels.js?v=07435b2bc8" defer></script>
 <script src="vault-ink.js?v=a2973cb431" defer></script>
 <script src="vault.js?v=b9f70e2eb0" defer></script>
-<script src="practice.js?v=f89e3b5f74" defer></script>
+<script src="practice.js?v=d16154eab5" defer></script>
 <script src="tests.js?v=1cf003baf7" defer></script>
 <script src="nav.js?v=068554f4ef" defer></script>
 <script src="glass.js?v=6e065f762b" defer></script>
