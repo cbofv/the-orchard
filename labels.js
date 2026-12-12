@@ -34,6 +34,7 @@
 
   /* ---------- every diagram, with where it lives in the notes ---------- */
   let LIST = null;
+  document.addEventListener("orbit:notes", () => { LIST = null; });
   function list() {
     if (LIST) return LIST;
     LIST = [];

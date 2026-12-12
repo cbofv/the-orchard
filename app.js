@@ -1576,7 +1576,7 @@ function notesHTML(s) {
   const def = s.topic.def;
   const n = (NOTES[s.topic.id] || {})[s.name];
   const qs = QUOTES.filter(q => q.t === s.topic.id && (s.name === def.allQuotesSub || q.tags.includes(s.name)));
-  if (!n && !qs.length) return '<p class="empty">Notes for this are on the way.</p>';
+  if (!n && !qs.length) return notesReady(def.view) ? '<p class="empty">Notes for this are on the way.</p>' : '<p class="empty notes-loading">Loading the notes…</p>';
   return '<div class="notes">' +
     (n ? `<p class="note-sum">${n.s}</p>${pointsHTML(n)}${moreHTML(n)}${n.g9 ? `<div class="g9">${G9}<p>${n.g9}</p></div>` : ''}` : '') +
     (qs.length ? `<p class="block-label q-label">${def.quoteTab} <span class="muted">· ${qs.length} · tap one to analyse</span></p><div class="qlist">${qs.map((q, i) => quoteCard(q, i, false)).join('')}</div>` : '') +
@@ -1585,14 +1585,26 @@ function notesHTML(s) {
 
 /* ---------- Building a subject page ---------- */
 const ESSAY_TABS = { 'English Literature': 'Essay plans', 'Religious Studies': 'Answer plans', 'Geography': 'Long answers', 'Psychology': 'Long answers', 'Spanish': 'Writing plans', 'Biology': '6-markers', 'Chemistry': '6-markers', 'Physics': '6-markers' };
-/* Extra notes live in notes/<subject>.js (loaded before this file). Each file pushes
+/* Extra notes live in notes/<subject>.js. They don't load with the page: each subject's files
+   load the first time that subject is needed (loadNotes, below). Each file pushes
    { topic, groups?, notes } onto window.ORBIT_NOTES:
    - groups: { 'Group name': ['New subtopic', …] } adds subtopics (to an existing group, or a new one at the end)
    - notes: { 'Subtopic': { s?, p?, more?, g9? } } adds to that subtopic's notes: points and sections are
      appended (a section with the same heading gets the new points), s and g9 only fill gaps.
    Existing points are never changed, so flashcard progress and ratings are kept. */
+/* Subtopics that a notes file adds. They're listed here too so a subject has all its subtopics
+   (and its ratings and progress add up) before its notes have loaded. */
+const EXTRA_SUBTOPICS = {
+  borg: { 'The heart and blood': ['The lungs and gas exchange'] },
+  beco: { 'Feeding and cycles': ['Impact of environmental change'] },
+  gcoast: { 'Case studies': ['Coastal landforms: the Dorset coast', 'Coastal management: Lyme Regis'] },
+  griver: { 'Case studies': ['River landforms: the River Tees', 'Flood management: Banbury'] },
+  gglac: { 'Case studies': ['Glacial landforms: the Lake District'] },
+  geco: { 'Case studies': ['Nigeria: a newly emerging economy', 'Tourism in Jamaica'], 'The UK economy': ['Rural change in the UK', 'The UK in the wider world', 'Industry and the environment'] }
+};
 function addExtraSubtopics(def) {
-  (window.ORBIT_NOTES || []).forEach(x => {
+  const extra = Object.entries(EXTRA_SUBTOPICS).map(([topic, groups]) => ({ topic, groups })).concat(window.ORBIT_NOTES || []);
+  extra.forEach(x => {
     const t = def.papers.flatMap(p => p.topics).find(t => t.id === x.topic);
     if (!t || !x.groups) return;
     Object.entries(x.groups).forEach(([g, names]) => {
@@ -1602,8 +1614,11 @@ function addExtraSubtopics(def) {
     });
   });
 }
+/* Adds the notes that have arrived since last time (each entry once) */
+let NOTES_APPLIED = 0;
 function applyExtraNotes() {
-  (window.ORBIT_NOTES || []).forEach(x => {
+  const all = window.ORBIT_NOTES || [];
+  all.slice(NOTES_APPLIED).forEach(x => {
     let store;
     if (x.maths) {
       const def = SUBJECTS.find(d => d.mxn && d.papers.some(p => p.topics.some(t => t.id === x.topic)));
@@ -1624,7 +1639,43 @@ function applyExtraNotes() {
       if (add.tip && !n.tip) n.tip = add.tip;
     });
   });
+  NOTES_APPLIED = all.length;
 }
+
+/* ---------- Loading notes when they're needed ----------
+   A subject's notes (index.html, <template id="orbit-notes">) load the first time its page opens, or
+   when something needs every subject (search, reviewing all flashcards). loadNotes(views) resolves
+   once they've arrived and been added; 'orbit:notes' then tells the pages to draw again. */
+const NOTES_IN = new Set(), NOTES_WAIT = new Map(), NOTE_SRC = new Map();
+const noteScripts = () => [...(document.getElementById('orbit-notes')?.content.querySelectorAll('script') || [])];
+const notesReady = view => NOTES_IN.has(view) || !noteScripts().some(x => x.dataset.for.split(' ').includes(view));
+const allNotesReady = () => SUBJECTS.every(d => notesReady(d.view));
+function fetchNoteScript(src) {
+  if (!NOTE_SRC.has(src)) NOTE_SRC.set(src, new Promise(res => {
+    const el = document.createElement('script');
+    el.src = src; el.async = false; // run in the template's order
+    el.onload = el.onerror = () => res();
+    document.head.appendChild(el);
+  }));
+  return NOTE_SRC.get(src);
+}
+function loadNotes(views) {
+  const want = [...new Set(views)].filter(v => !notesReady(v));
+  if (!want.length) return Promise.resolve();
+  return Promise.all(want.map(v => {
+    if (!NOTES_WAIT.has(v)) NOTES_WAIT.set(v, Promise.all(noteScripts().filter(x => x.dataset.for.split(' ').includes(v)).map(x => fetchNoteScript(x.getAttribute('src')))).then(() => v));
+    return NOTES_WAIT.get(v);
+  })).then(done => {
+    const fresh = done.filter(v => !NOTES_IN.has(v));
+    if (!fresh.length) return;
+    applyExtraNotes();
+    fresh.forEach(v => NOTES_IN.add(v));
+    try { CARD_CACHE = null; SEARCH_IX = null; } catch (e) {}
+    document.dispatchEvent(new CustomEvent('orbit:notes', { detail: { views: fresh } }));
+  });
+}
+const allNotes = () => loadNotes(SUBJECTS.map(d => d.view));
+window.orbitNotes = { load: loadNotes, all: allNotes, ready: notesReady, allReady: () => allNotesReady() };
 function registerSubject(def) {
   addExtraSubtopics(def);
   def.subs = [];
@@ -7079,7 +7130,16 @@ function buildQs(cards) {
   return out;
 }
 const reshuffleQ = q => { const right = q.options[q.correct], options = shuffle(q.options); return { ...q, options, correct: options.indexOf(right), again: true }; };
+function deckViews(key) {
+  const [kind, rest = ''] = key.split(':');
+  if (kind === 'all' || !rest) return SUBJECTS.map(d => d.view);
+  const id = rest.split(/[\/|]/)[0];
+  const d = SUBJECTS.find(x => x.id === id) || SUBJECTS.find(x => x.subs.some(s => s.key.startsWith(rest)) || x.papers.some(p => p.topics.some(t => t.id === rest.split('|')[0])));
+  return d ? [d.view] : SUBJECTS.map(d => d.view);
+}
 function startStudy(key, mode, poolOverride) {
+  const views = deckViews(key);
+  if (!views.every(notesReady)) { toast('Getting the cards ready…'); return loadNotes(views).then(() => startStudy(key, mode, poolOverride)); }
   const all = deckCards(key);
   let cards = mode === 'quiz' ? all : reviewPool(all, poolOverride || studyOpts.pool);
   if (!cards.length && all.length) { toast('All caught up here. Nothing is due, so here’s a mixed set instead.'); cards = shuffle(all).slice(0, 20); }
@@ -7318,6 +7378,24 @@ function reviewPool(cards, pool) {
 
 applyExtraNotes();
 STUDY_READY = true;
+/* The subject on screen gets its notes; when they arrive, its page draws again with them */
+function notesForView() { const d = SUBJECTS.find(x => x.view === document.body.dataset.view); if (d) loadNotes([d.view]); }
+addEventListener('hashchange', notesForView);
+notesForView();
+const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 50));
+function refreshSubject(d) { renderSubject(d); if (d.ui.detailKey && !d.el.detail.hidden) renderSubjectDetail(d, false); }
+document.addEventListener('orbit:notes', e => {
+  const cur = document.body.dataset.view;
+  SUBJECTS.filter(d => e.detail.views.includes(d.view)).forEach(d => d.view === cur ? refreshSubject(d) : idle(() => refreshSubject(d)));
+});
+/* Once the page has settled, fetch the other subjects' notes quietly in the
+   background, so search, all-subject decks and counts are complete and every
+   subject works offline. Skipped when the browser asks to save data: those
+   features then fetch what they need when they're used. */
+addEventListener('load', () => setTimeout(() => {
+  if (navigator.connection && navigator.connection.saveData) return;
+  idle(allNotes);
+}, 4000));
 
 renderEL();
 requestAnimationFrame(positionSegs);
@@ -9341,6 +9419,8 @@ renderToday();
    SEARCH — every subtopic, note, quotation and page
    ============================================================ */
 const qInput = $("nav-q"), qResults = $("nav-results");
+qInput.addEventListener("focus", () => allNotes());
+document.addEventListener("orbit:notes", () => { if (qInput.value.trim()) renderSearch(); });
 let SEARCH_IX = null, qHits = [], qActive = 0;
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").replace(/[“”]/g, '"');
 const stripHTML = h => String(h || "").replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
@@ -9367,6 +9447,7 @@ function buildSearch() {
   return ix;
 }
 function runSearch(raw) {
+  if (!allNotesReady()) allNotes(); // the results fill in when every subject's notes are in
   SEARCH_IX = SEARCH_IX || buildSearch();
   const q = norm(raw).trim(), terms = q.split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
